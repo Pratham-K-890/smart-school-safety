@@ -1,0 +1,42 @@
+# Render Blueprint (repo root): New + > Blueprint > pick this repo. Creates the API and the web app.
+# Values marked sync:false are asked for in the Render dashboard.
+services:
+  - type: web
+    name: school-safety-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI          # MongoDB Atlas connection string (mongodb+srv://...)
+        sync: false
+      - key: CLIENT_ORIGIN      # the web app's URL, no trailing slash, e.g. https://school-safety-web.onrender.com
+        sync: false
+      - key: PUBLIC_APP_URL     # same URL: it is printed inside every QR label
+        sync: false
+      - key: LLM_API_KEY        # optional: free key from console.groq.com; leave empty to switch the AI features off
+        sync: false
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile
+
+  - type: web
+    name: school-safety-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite        # lets React Router handle /login, /issues, /r/:token ...
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: VITE_API_URL     # the API URL + /api, e.g. https://school-safety-api.onrender.com/api
+        sync: false
